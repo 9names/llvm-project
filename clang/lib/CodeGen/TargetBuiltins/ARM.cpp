@@ -748,11 +748,15 @@ static const ARMVectorIntrinsicInfo ARMSIMDIntrinsicMap [] = {
   NEONMAP2(vhsub_v, arm_neon_vhsubu, arm_neon_vhsubs, Add1ArgType | UnsignedAlts),
   NEONMAP2(vhsubq_v, arm_neon_vhsubu, arm_neon_vhsubs, Add1ArgType | UnsignedAlts),
   NEONMAP0(vld1_dup_v),
+  NEONMAP0(vld1_lane_v),
   NEONMAP1(vld1_v, arm_neon_vld1, 0),
   NEONMAP1(vld1_x2_v, arm_neon_vld1x2, 0),
   NEONMAP1(vld1_x3_v, arm_neon_vld1x3, 0),
   NEONMAP1(vld1_x4_v, arm_neon_vld1x4, 0),
   NEONMAP0(vld1q_dup_v),
+  NEONMAP0(vld1q_lane_v),
+  NEONMAP0(neon_ld1m_8_v),
+  NEONMAP0(neonq_ld1m_q8_v),
   NEONMAP1(vld1q_v, arm_neon_vld1, 0),
   NEONMAP1(vld1q_x2_v, arm_neon_vld1x2, 0),
   NEONMAP1(vld1q_x3_v, arm_neon_vld1x3, 0),
@@ -875,10 +879,14 @@ static const ARMVectorIntrinsicInfo ARMSIMDIntrinsicMap [] = {
   NEONMAP0(vshr_n_v),
   NEONMAP0(vshrn_n_v),
   NEONMAP0(vshrq_n_v),
+  NEONMAP0(vst1_lane_v),
   NEONMAP1(vst1_v, arm_neon_vst1, 0),
   NEONMAP1(vst1_x2_v, arm_neon_vst1x2, 0),
   NEONMAP1(vst1_x3_v, arm_neon_vst1x3, 0),
   NEONMAP1(vst1_x4_v, arm_neon_vst1x4, 0),
+  NEONMAP0(vst1q_lane_v),
+  NEONMAP0(neon_st1m_8_v),
+  NEONMAP0(neonq_st1m_q8_v),
   NEONMAP1(vst1q_v, arm_neon_vst1, 0),
   NEONMAP1(vst1q_x2_v, arm_neon_vst1x2, 0),
   NEONMAP1(vst1q_x3_v, arm_neon_vst1x3, 0),
@@ -3054,12 +3062,16 @@ Value *CodeGenFunction::EmitARMBuiltinExpr(unsigned BuiltinID,
       case NEON::BI__builtin_neon_vld1q_v:
       case NEON::BI__builtin_neon_vld1q_lane_v:
       case NEON::BI__builtin_neon_vld1_lane_v:
+      case NEON::BI__builtin_neon_neon_ld1m_8_v:
+      case NEON::BI__builtin_neon_neonq_ld1m_q8_v:
       case NEON::BI__builtin_neon_vld1_dup_v:
       case NEON::BI__builtin_neon_vld1q_dup_v:
       case NEON::BI__builtin_neon_vst1_v:
       case NEON::BI__builtin_neon_vst1q_v:
       case NEON::BI__builtin_neon_vst1q_lane_v:
       case NEON::BI__builtin_neon_vst1_lane_v:
+      case NEON::BI__builtin_neon_neon_st1m_8_v:
+      case NEON::BI__builtin_neon_neonq_st1m_q8_v:
       case NEON::BI__builtin_neon_vst2_v:
       case NEON::BI__builtin_neon_vst2q_v:
       case NEON::BI__builtin_neon_vst2_lane_v:
@@ -3250,7 +3262,9 @@ Value *CodeGenFunction::EmitARMBuiltinExpr(unsigned BuiltinID,
       return Builder.CreateShuffleVector(Ops[1], Ld, Indices, "vld1q_lane");
     }
     [[fallthrough]];
-  case NEON::BI__builtin_neon_vld1_lane_v: {
+  case NEON::BI__builtin_neon_vld1_lane_v:
+  case NEON::BI__builtin_neon_neon_ld1m_8_v:
+  case NEON::BI__builtin_neon_neonq_ld1m_q8_v: {
     Ops[1] = Builder.CreateBitCast(Ops[1], Ty);
     PtrOp0 = PtrOp0.withElementType(VTy->getElementType());
     Value *Ld = Builder.CreateLoad(PtrOp0);
@@ -3313,7 +3327,9 @@ Value *CodeGenFunction::EmitARMBuiltinExpr(unsigned BuiltinID,
                                                  Tys), Ops);
     }
     [[fallthrough]];
-  case NEON::BI__builtin_neon_vst1_lane_v: {
+  case NEON::BI__builtin_neon_vst1_lane_v:
+  case NEON::BI__builtin_neon_neon_st1m_8_v:
+  case NEON::BI__builtin_neon_neonq_st1m_q8_v: {
     Ops[1] = Builder.CreateBitCast(Ops[1], Ty);
     Ops[1] = Builder.CreateExtractElement(Ops[1], Ops[2]);
     return Builder.CreateStore(Ops[1],
@@ -5757,10 +5773,14 @@ Value *CodeGenFunction::EmitAArch64BuiltinExpr(unsigned BuiltinID,
       case NEON::BI__builtin_neon_vld1q_dup_v:
       case NEON::BI__builtin_neon_vld1_lane_v:
       case NEON::BI__builtin_neon_vld1q_lane_v:
+      case NEON::BI__builtin_neon_neon_ld1m_8_v:
+      case NEON::BI__builtin_neon_neonq_ld1m_q8_v:
       case NEON::BI__builtin_neon_vst1_v:
       case NEON::BI__builtin_neon_vst1q_v:
       case NEON::BI__builtin_neon_vst1_lane_v:
       case NEON::BI__builtin_neon_vst1q_lane_v:
+      case NEON::BI__builtin_neon_neon_st1m_8_v:
+      case NEON::BI__builtin_neon_neonq_st1m_q8_v:
       case NEON::BI__builtin_neon_vldap1_lane_s64:
       case NEON::BI__builtin_neon_vldap1q_lane_s64:
       case NEON::BI__builtin_neon_vstl1_lane_s64:
@@ -7442,7 +7462,9 @@ Value *CodeGenFunction::EmitAArch64BuiltinExpr(unsigned BuiltinID,
     Ops[1] = Builder.CreateBitCast(Ops[1], VTy);
     return Builder.CreateAlignedStore(Ops[1], Ops[0], PtrOp0.getAlignment());
   case NEON::BI__builtin_neon_vld1_lane_v:
-  case NEON::BI__builtin_neon_vld1q_lane_v: {
+  case NEON::BI__builtin_neon_vld1q_lane_v:
+  case NEON::BI__builtin_neon_neon_ld1m_8_v:
+  case NEON::BI__builtin_neon_neonq_ld1m_q8_v: {
     Ops[1] = Builder.CreateBitCast(Ops[1], Ty);
     Ops[0] = Builder.CreateAlignedLoad(VTy->getElementType(), Ops[0],
                                        PtrOp0.getAlignment());
@@ -7468,6 +7490,8 @@ Value *CodeGenFunction::EmitAArch64BuiltinExpr(unsigned BuiltinID,
   }
   case NEON::BI__builtin_neon_vst1_lane_v:
   case NEON::BI__builtin_neon_vst1q_lane_v:
+  case NEON::BI__builtin_neon_neon_st1m_8_v:
+  case NEON::BI__builtin_neon_neonq_st1m_q8_v:
     Ops[1] = Builder.CreateBitCast(Ops[1], Ty);
     Ops[1] = Builder.CreateExtractElement(Ops[1], Ops[2]);
     return Builder.CreateAlignedStore(Ops[1], Ops[0], PtrOp0.getAlignment());

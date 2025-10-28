@@ -2195,3 +2195,17 @@ let ArchGuard = "defined(__aarch64__)", TargetGuard = "fp8,neon" in {
   def FSCALE_V128 : WInst<"vscale", "..(.S)", "QdQfQh">;
   def FSCALE_V64 : WInst<"vscale", "(.q)(.q)(.qS)", "fh">;
 }
+
+////////////////////////////////////////////////////////////////////////////////
+// MSVC ARM64 NEON intrinsics
+let ArchGuard = "defined(__aarch64__)", TargetGuard = "neon" in {
+  // MSVC lane load/store intrinsics
+  def NEON_LD1M_8   : WInst<"neon_ld1m_8", ".(c*!).I", "c",
+                       [ImmCheck<2, ImmCheckLaneIndex, 1>]>;
+  def NEON_ST1M_8   : WInst<"neon_st1m_8", "v*(.!)I", "c",
+                       [ImmCheck<2, ImmCheckLaneIndex, 1>]>;
+  def NEON_LD1M_Q8  : WInst<"neon_ld1m_q8", ".(c*!).I", "Qc",
+                       [ImmCheck<2, ImmCheckLaneIndex, 1>]>;
+  def NEON_ST1M_Q8  : WInst<"neon_st1m_q8", "v*(.!)I", "Qc",
+                       [ImmCheck<2, ImmCheckLaneIndex, 1>]>;
+}
